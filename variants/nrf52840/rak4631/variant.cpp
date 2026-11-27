@@ -43,9 +43,11 @@ void initVariant()
     pinMode(PIN_LED1, OUTPUT);
     ledOff(PIN_LED1);
 
-    // 3V3 Power Rail
+#ifdef PIN_3V3_EN
+    // Switched 3.3 V rail on the WisBlock base.
     pinMode(PIN_3V3_EN, OUTPUT);
     digitalWrite(PIN_3V3_EN, HIGH);
+#endif
 }
 
 #ifdef LOW_VDD_SYSTEMOFF_DELAY_MS

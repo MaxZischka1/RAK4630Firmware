@@ -45,10 +45,11 @@ extern "C" {
 
 // LEDs
 #define PIN_LED1 (35)
-#define LED_BLUE (36)
-
 #define LED_GREEN PIN_LED1
+#ifndef CACHELOG_PLANTER
+#define LED_BLUE (36)
 #define LED_NOTIFICATION LED_BLUE
+#endif
 
 #define LED_STATE_ON 1 // State when LED is litted
 
@@ -56,9 +57,13 @@ extern "C" {
  * Buttons
  */
 
+#ifdef CACHELOG_PLANTER
+#define PIN_BUTTON1 33 // SW1 pulls P1.01 to ground.
+#else
 #define PIN_BUTTON1 9 // Pin for button on E-ink button module or IO expansion
-#define BUTTON_NEED_PULLUP
 #define PIN_BUTTON2 12
+#endif
+#define BUTTON_NEED_PULLUP
 
 /*
  * Analog pins
@@ -97,8 +102,13 @@ static const uint8_t AREF = PIN_AREF;
 /*
  * Serial interfaces
  */
+#ifdef CACHELOG_PLANTER
+#define PIN_SERIAL1_RX (4)  // U2 TXD
+#define PIN_SERIAL1_TX (31) // U2 RXD
+#else
 #define PIN_SERIAL1_RX (15)
 #define PIN_SERIAL1_TX (16)
+#endif
 
 // Connected to Jlink CDC
 #define PIN_SERIAL2_RX (8)
@@ -136,7 +146,9 @@ static const uint8_t SCK = PIN_SPI_SCK;
 // #define USE_EINK
 
 // RAKRGB
+#ifndef CACHELOG_PLANTER
 #define HAS_NCP5623
+#endif
 
 /*
  * Wire Interfaces
@@ -146,6 +158,7 @@ static const uint8_t SCK = PIN_SPI_SCK;
 #define PIN_WIRE_SDA (WB_I2C1_SDA)
 #define PIN_WIRE_SCL (WB_I2C1_SCL)
 
+#ifndef CACHELOG_PLANTER
 // QSPI Pins
 #define PIN_QSPI_SCK 3
 #define PIN_QSPI_CS 26
@@ -157,6 +170,7 @@ static const uint8_t SCK = PIN_SPI_SCK;
 // On-board QSPI Flash
 #define EXTERNAL_FLASH_DEVICES IS25LP080D
 #define EXTERNAL_FLASH_USE_QSPI
+#endif
 
 /* @note RAK5005-O GPIO mapping to RAK4631 GPIO ports
    RAK5005-O <->  nRF52840
@@ -203,7 +217,9 @@ SO GPIO 39/TXEN MAY NOT BE DEFINED FOR SUCCESSFUL OPERATION OF THE SX1262 - TG
 // try disabling this.
 #define PMSA003I_ENABLE_PIN PIN_NFC2
 
+#ifndef CACHELOG_PLANTER
 #define DETECTION_SENSOR_EN 4
+#endif
 
 #define USE_SX1262
 #define SX126X_CS (42)
@@ -228,8 +244,10 @@ SO GPIO 39/TXEN MAY NOT BE DEFINED FOR SUCCESSFUL OPERATION OF THE SX1262 - TG
 
 // enables 3.3V periphery like GPS or IO Module
 // Do not toggle this for GPS power savings
+#ifndef CACHELOG_PLANTER
 #define PIN_3V3_EN (34)
 #define WB_IO2 PIN_3V3_EN
+#endif
 
 // GPS EN only for finished products that accept cutting 3V3_S with GPS off.
 // Generic rak4631 / sensor bases keep this undefined so sensors on 3V3_S stay powered.
@@ -245,7 +263,12 @@ SO GPIO 39/TXEN MAY NOT BE DEFINED FOR SUCCESSFUL OPERATION OF THE SX1262 - TG
 // Power is on the controllable 3V3_S rail
 // #define PIN_GPS_RESET (34)
 // #define PIN_GPS_EN PIN_3V3_EN
+#ifdef CACHELOG_PLANTER
+#define PIN_GPS_PPS (28)
+#else
 #define PIN_GPS_PPS (17) // Pulse per second input from the GPS
+
+#endif
 
 #define GPS_RX_PIN PIN_SERIAL1_RX
 #define GPS_TX_PIN PIN_SERIAL1_TX
@@ -253,7 +276,9 @@ SO GPIO 39/TXEN MAY NOT BE DEFINED FOR SUCCESSFUL OPERATION OF THE SX1262 - TG
 // Define pin to enable GPS toggle (set GPIO to LOW) via user button triple press
 
 // RAK12002 RTC Module
+#ifndef CACHELOG_PLANTER
 #define RV3028_RTC (uint8_t)0b1010010
+#endif
 
 // RAK18001 Buzzer in Slot C
 #define PIN_BUZZER 21 // IO3 is PWM2
