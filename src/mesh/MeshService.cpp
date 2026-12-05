@@ -484,6 +484,21 @@ bool MeshService::phonePayloadIsDecodable(const meshtastic_Data &d)
     }
 }
 
+#ifdef CACHELOG_PLANTER
+// Keep two existing FIFO slots available during bursts of routine broadcast traffic.
+// Addressed packets, replies, and requests still use the normal delivery policy.
+static bool deferBroadcastForCrew(const meshtastic_MeshPacket &packet, int freeSlots)
+{
+    if (freeSlots > 2 || !isBroadcast(packet.to) || packet.which_payload_variant != meshtastic_MeshPacket_decoded_tag)
+        return false;
+    const auto &data = packet.decoded;
+    if (packet.want_ack || data.want_response || data.request_id || data.reply_id)
+        return false;
+    return data.portnum == meshtastic_PortNum_TELEMETRY_APP || data.portnum == meshtastic_PortNum_POSITION_APP ||
+           data.portnum == meshtastic_PortNum_NODEINFO_APP;
+}
+#endif
+
 void MeshService::sendToPhone(meshtastic_MeshPacket *p)
 {
     perhapsDecode(p);
@@ -507,6 +522,13 @@ void MeshService::sendToPhone(meshtastic_MeshPacket *p)
         return;
     }
 #endif
+#endif
+
+#ifdef CACHELOG_PLANTER
+    if (deferBroadcastForCrew(*p, toPhoneQueue.numFree())) {
+        releaseToPool(p);
+        return;
+    }
 #endif
 
     if (toPhoneQueue.numFree() == 0) {
