@@ -19,7 +19,7 @@ StatusLEDModule::StatusLEDModule() : concurrency::OSThread("StatusLEDModule")
     if (inputBroker)
         inputObserver.observe(inputBroker);
 #endif
-#ifdef LED_LORA
+#if defined(LED_LORA) || defined(CACHELOG_PLANTER)
     loraRxObserver.observe(&RadioInterface::loraRxPacketObservable);
 #endif
 #ifdef NEOPIXEL_STATUS_POWER_PIN
@@ -95,7 +95,45 @@ int StatusLEDModule::handleInputEvent(const InputEvent *event)
     return 0;
 }
 #endif
-#ifdef LED_LORA
+#ifdef CACHELOG_PLANTER
+int StatusLEDModule::handleLoRaRx(uint32_t)
+{
+    planterRxPending = !config.device.led_heartbeat_disabled;
+    return 0;
+}
+
+// A group every five seconds: a second flash means BLE is connected. Stretch the
+// first flash when a packet arrived since the last group, coalescing busy traffic.
+int32_t StatusLEDModule::runPlanterIndicator()
+{
+    switch (planterPulse) {
+    case PlanterPulse::start: {
+        planterDoublePulse = ble_state == connected;
+        int32_t duration = planterRxPending ? 180 : 40;
+        planterRxPending = false;
+        digitalWrite(LED_POWER, LED_STATE_ON);
+        planterPulse = PlanterPulse::firstOn;
+        return duration;
+    }
+    case PlanterPulse::firstOn:
+        digitalWrite(LED_POWER, LED_STATE_OFF);
+        if (planterDoublePulse) {
+            planterPulse = PlanterPulse::gap;
+            return 160;
+        }
+        break;
+    case PlanterPulse::gap:
+        digitalWrite(LED_POWER, LED_STATE_ON);
+        planterPulse = PlanterPulse::secondOn;
+        return 40;
+    case PlanterPulse::secondOn:
+        digitalWrite(LED_POWER, LED_STATE_OFF);
+        break;
+    }
+    planterPulse = PlanterPulse::start;
+    return 5000;
+}
+#elif defined(LED_LORA)
 int StatusLEDModule::handleLoRaRx(uint32_t)
 {
     // Briefly flash LED_LORA on each received packet. Turn it on now (we share the main thread with
@@ -110,6 +148,16 @@ int StatusLEDModule::handleLoRaRx(uint32_t)
 
 int32_t StatusLEDModule::runOnce()
 {
+#ifdef CACHELOG_PLANTER
+    if (config.device.led_heartbeat_disabled) {
+        setPowerLED(false);
+        return 5000;
+    }
+    if (power_state != critical)
+        return runPlanterIndicator();
+    planterPulse = PlanterPulse::start;
+    planterRxPending = false;
+#endif
     my_interval = 1000;
 
     if (power_state == charging) {
@@ -292,6 +340,12 @@ void StatusLEDModule::setPowerLED(bool LEDon)
     if (pmu_found && PMU) {
         // blink the axp led
         PMU->setChargingLedMode(LEDon ? XPOWERS_CHG_LED_ON : XPOWERS_CHG_LED_OFF);
+    }
+#endif
+#ifdef CACHELOG_PLANTER
+    if (!LEDon) {
+        planterPulse = PlanterPulse::start;
+        planterRxPending = false;
     }
 #endif
     uint8_t ledState = LEDon ? LED_STATE_ON : LED_STATE_OFF;

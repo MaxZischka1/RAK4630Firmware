@@ -973,7 +973,7 @@ void RadioLibInterface::handleReceiveInterrupt(const CapturedRxInfo *captured)
 
             printPacket("Lora RX", mp);
 
-#ifdef LED_LORA
+#if defined(LED_LORA) || defined(CACHELOG_PLANTER)
             loraRxPacketObservable.notifyObservers(mp->from);
 #endif
 
